@@ -38,7 +38,9 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+                    sed -i 's/8.7.3/8.10.1/g' "$PROJECT_DIR/build.gradle.kts"
+          sed -i 's/2.0.21/2.2.21/g' "$PROJECT_DIR/build.gradle.kts"
+          sed -i 's/V=8.9/V=8.11.1/g' "$PROJECT_DIR/gradlew"./gradlew assembleDebug --no-daemon
       - name: Collect APK
         run: |
           mkdir -p output
