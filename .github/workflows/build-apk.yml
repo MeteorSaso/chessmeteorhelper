@@ -1,58 +1,53 @@
+
 name: Build Android APK
+
 on:
   push:
     paths:
       - 'project.zip'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
-  actions: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout builder repository
+      - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-      - name: Extract Android project
+
+      - name: Extract project
         run: |
           mkdir -p source
           unzip -q project.zip -d source
-          if [ -f source/gradlew ]; then
-            echo "PROJECT_DIR=source" >> "$GITHUB_ENV"
-          else
-            wrapper=$(find source -mindepth 2 -maxdepth 4 -type f -name gradlew | head -n 1)
-            if [ -z "$wrapper" ]; then
-              echo "Non trovo gradlew nello ZIP. Serve un progetto Gradle Android con Gradle Wrapper."
-              exit 1
-            fi
-            echo "PROJECT_DIR=$(dirname "$wrapper")" >> "$GITHUB_ENV"
-          fi
 
-      - name: Build debug APK
+      - name: Build APK
         run: |
-          cd "$PROJECT_DIR"
-          chmod +x ./gradlew
-          sed -i 's/8.7.3/8.10.1/g' build.gradle.kts
-          sed -i 's/2.0.21/2.2.21/g' build.gradle.kts
-          sed -i 's/V=8.9/V=8.11.1/g' gradlew
-          ./gradlew assembleDebug --no-daemon
-          
-      - name: Collect APK
-        run: |
-          mkdir -p output
-          find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -exec cp {} output/ \;
-          test -n "$(find output -name '*.apk' -print -quit)" || (echo "Build terminata ma nessun APK trovato"; exit 1)
-      - name: Upload APK artifact
+          cd source
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: output/*.apk
+          path: source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+          
